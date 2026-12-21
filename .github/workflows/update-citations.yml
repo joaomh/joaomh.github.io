@@ -1,0 +1,40 @@
+name: Update Google Scholar citations
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"      # every Monday, 06:00 UTC
+  workflow_dispatch:          # lets you run it manually
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Fetch citations and update index.html
+        run: python scripts/update_citations.py
+        env:
+          SCHOLAR_ID: bXATl38AAAAJ
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}   # optional fallback
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet index.html; then
+            echo "Nothing to commit"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore: update Google Scholar citations"
+          git pull --rebase
+          git push
